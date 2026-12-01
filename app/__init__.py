@@ -1,3 +1,4 @@
+import importlib
 import os
 from datetime import date, datetime, timedelta, timezone
 
@@ -32,7 +33,7 @@ def create_app(config_name: str | None = None) -> Flask:
     csrf.init_app(app)
 
     # Import models so SQLAlchemy / Flask-Migrate detects all tables
-    import app.models  # noqa: F401
+    importlib.import_module("app.models")
 
     register_blueprints(app)
     _register_error_handlers(app)
