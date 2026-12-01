@@ -98,6 +98,7 @@ class Config:
         SQLALCHEMY_ENGINE_OPTIONS = {
             "poolclass": NullPool,
             "pool_pre_ping": True,
+            "connect_args": {"connect_timeout": 8},
         }
     else:
         SQLALCHEMY_ENGINE_OPTIONS = {

@@ -31,7 +31,18 @@ def view_notices():
         )
 
     notices = query.order_by(desc(Notice.created_at)).all()
-    recent_cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    recent_cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=7)
+    recent_notice_ids = {
+        n.id
+        for n in notices
+        if n.created_at
+        and (
+            n.created_at.astimezone(timezone.utc).replace(tzinfo=None)
+            if n.created_at.tzinfo
+            else n.created_at
+        )
+        >= recent_cutoff
+    }
 
     return render_template(
         "student/notices.html",
@@ -39,7 +50,7 @@ def view_notices():
         categories=categories,
         search_query=search_query,
         selected_category=selected_category,
-        recent_cutoff=recent_cutoff,
+        recent_notice_ids=recent_notice_ids,
     )
 
 

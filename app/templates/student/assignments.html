@@ -13,7 +13,7 @@
   <div class="row g-4">
     {% for item in assignments %}
       {% set sub = submissions_map.get(item.id) %}
-      {% set is_overdue = item.due_date < now_utc %}
+      {% set is_overdue = item.id in overdue_ids %}
       <div class="col-lg-6">
         <div class="card-campus p-4 h-100 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-2">

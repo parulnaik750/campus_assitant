@@ -95,13 +95,24 @@ def view_assignments():
         sub.assignment_id: sub
         for sub in AssignmentSubmission.query.filter_by(student_id=current_user.id).all()
     }
-    now_utc = datetime.now(timezone.utc)
+    now_naive_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    overdue_ids = {
+        item.id
+        for item in assignments
+        if item.due_date
+        and (
+            item.due_date.astimezone(timezone.utc).replace(tzinfo=None)
+            if item.due_date.tzinfo
+            else item.due_date
+        )
+        < now_naive_utc
+    }
 
     return render_template(
         "student/assignments.html",
         assignments=assignments,
         submissions_map=submissions_map,
-        now_utc=now_utc,
+        overdue_ids=overdue_ids,
         cloud_enabled=is_cloud_storage_configured(),
     )
 

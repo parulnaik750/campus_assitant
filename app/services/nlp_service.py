@@ -228,9 +228,12 @@ def detect_intent(text: str) -> tuple[str, float]:
     if set(raw_tokens).issubset(INTENT_KEYWORDS["greeting"]) and len(raw_tokens) <= 3:
         return ("greeting", 0.95)
 
-    # Direct check for personal profile questions like "my roll number" or "my profile"
+    # Direct check for personal profile questions like "my roll number" or "my student profile"
     cleaned = preprocess_text(text)
-    if any(phrase in cleaned for phrase in ("my profile", "my roll", "who am i", "my department", "my semester")):
+    if (
+        ("profile" in raw_tokens and ("my" in raw_tokens or "student" in raw_tokens or "show" in raw_tokens))
+        or any(phrase in cleaned for phrase in ("my profile", "my roll", "who am i", "my department", "my semester", "student profile"))
+    ):
         return ("profile", 0.92)
 
     scores: dict[str, float] = {}

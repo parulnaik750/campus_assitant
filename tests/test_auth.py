@@ -65,7 +65,7 @@ def test_student_registration_and_password_hashing(client, app_ctx):
         follow_redirects=True,
     )
     assert resp.status_code == 200
-    assert b"Registration successful" in resp.data
+    assert b"registration successful" in resp.data.lower()
 
     with app_ctx.app_context():
         user = User.query.filter_by(email="priya@campus.edu").first()
