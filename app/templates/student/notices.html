@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}College Notices | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-megaphone text-primary me-2"></i>College Notices &amp; Circulars</h3>
+    <p class="text-muted small mb-0">Search official announcements, filter by category, or pin important circulars.</p>
+  </div>
+  <button type="button" id="togglePinnedOnlyBtn" class="btn btn-outline-campus btn-sm rounded-pill px-3">
+    <i class="bi bi-bookmark-star me-1"></i>Show Pinned Only
+  </button>
+</div>
+
+<div class="card-campus p-3 mb-3">
+  <form method="GET" action="{{ url_for('notices.view_notices') }}" class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label for="q" class="form-label small fw-semibold">Search Notices (instant + server)</label>
+      <input type="text" class="form-control" id="q" name="q" value="{{ search_query }}" placeholder="Type keyword to filter instantly...">
+    </div>
+    <div class="col-md-4">
+      <label for="category" class="form-label small fw-semibold">Category</label>
+      <select class="form-select" id="category" name="category">
+        <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Search</button>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('notices.view_notices', q=search_query, category='All') }}"
+     class="btn btn-sm rounded-pill {% if selected_category == 'All' %}btn-campus{% else %}btn-light border{% endif %}">
+    All
+  </a>
+  {% for cat in categories %}
+    <a href="{{ url_for('notices.view_notices', q=search_query, category=cat) }}"
+       class="btn btn-sm rounded-pill {% if selected_category == cat %}btn-campus{% else %}btn-light border{% endif %}">
+      {{ cat }}
+    </a>
+  {% endfor %}
+</div>
+
+{% if notices %}
+  <div class="row g-3" id="noticesContainer">
+    {% for notice in notices %}
+      <div class="col-12 notice-card-item" data-notice-id="{{ notice.id }}" data-search="{{ (notice.title ~ ' ' ~ notice.description ~ ' ' ~ notice.category)|lower }}">
+        <div class="card-campus p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge badge-soft-blue px-3 py-2 rounded-pill">{{ notice.category }}</span>
+              {% if notice.created_at and notice.created_at >= recent_cutoff %}
+                <span class="badge bg-success-subtle text-success rounded-pill">New</span>
+              {% endif %}
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <small class="text-muted">
+                <i class="bi bi-clock me-1"></i>Published {{ notice.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                {% if notice.author %} • By {{ notice.author.name }}{% endif %}
+              </small>
+              <button type="button" class="btn btn-sm btn-light border pin-notice-btn" data-notice-id="{{ notice.id }}" title="Pin notice">
+                <i class="bi bi-bookmark"></i>
+              </button>
+            </div>
+          </div>
+          <h5 class="fw-bold mb-2">{{ notice.title }}</h5>
+          <p class="text-secondary mb-3" style="white-space: pre-line;">{{ notice.description }}</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-campus" data-bs-toggle="modal" data-bs-target="#readNoticeModal{{ notice.id }}">
+              <i class="bi bi-arrows-fullscreen me-1"></i>Reader View
+            </button>
+            <button type="button" class="btn btn-sm btn-campus summarize-notice-btn" data-notice-id="{{ notice.id }}" data-url="{{ url_for('notices.summarize_notice_api', notice_id=notice.id) }}">
+              <i class="bi bi-stars me-1"></i>AI Summarize
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="readNoticeModal{{ notice.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+              <div>
+                <span class="badge badge-soft-blue mb-1">{{ notice.category }}</span>
+                <h5 class="modal-title fw-bold mb-0">{{ notice.title }}</h5>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="small text-muted mb-3">
+                Published on {{ notice.created_at.strftime('%d %B %Y, %I:%M %p') }}
+                {% if notice.author %} • Issued by {{ notice.author.name }}{% endif %}
+              </div>
+              <div class="p-3 bg-light rounded-3" style="white-space: pre-line;">{{ notice.description }}</div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    <h6 class="fw-semibold">No Notices Found</h6>
+    <p class="small mb-0">No college notices matched your search criteria.</p>
+  </div>
+{% endif %}
+
+<!-- AI Notice Summary Modal -->
+<div class="modal fade" id="aiNoticeSummaryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold mb-0"><i class="bi bi-stars me-2"></i>AI Notice Summary</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <h6 id="summaryNoticeTitle" class="fw-bold mb-2"></h6>
+        <div id="summaryLoading" class="text-center py-4">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div class="small text-muted">Extracting summary, dates, and eligibility...</div>
+        </div>
+        <div id="summaryContent" class="d-none">
+          <div class="mb-3">
+            <div class="small fw-bold text-primary text-uppercase mb-1">Summary</div>
+            <p id="summaryText" class="small mb-0 p-3 bg-light rounded-3"></p>
+          </div>
+          <div class="mb-3" id="summaryDatesSection">
+            <div class="small fw-bold text-primary text-uppercase mb-1">Important Dates &amp; Deadlines</div>
+            <ul id="summaryDatesList" class="small mb-0 ps-3"></ul>
+          </div>
+          <div class="mb-2" id="summaryEligibilitySection">
+            <div class="small fw-bold text-primary text-uppercase mb-1">Eligibility / Requirements</div>
+            <ul id="summaryEligibilityList" class="small mb-0 ps-3"></ul>
+          </div>
+          <div id="summarySourceBadge" class="small text-muted mt-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const STORAGE_KEY = "smart_campus_pinned_notices";
+    const getPinned = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const setPinned = (ids) => localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+
+    const searchInput = document.getElementById("q");
+    const togglePinnedBtn = document.getElementById("togglePinnedOnlyBtn");
+    let pinnedOnly = false;
+
+    const refreshUI = () => {
+      const pinned = getPinned();
+      const term = (searchInput?.value || "").trim().toLowerCase();
+
+      document.querySelectorAll(".pin-notice-btn").forEach((btn) => {
+        const id = btn.getAttribute("data-notice-id");
+        const isPinned = pinned.includes(id);
+        btn.innerHTML = isPinned
+          ? '<i class="bi bi-bookmark-fill text-primary"></i>'
+          : '<i class="bi bi-bookmark"></i>';
+      });
+
+      document.querySelectorAll(".notice-card-item").forEach((card) => {
+        const id = card.getAttribute("data-notice-id");
+        const text = card.getAttribute("data-search") || "";
+        const matchesSearch = !term || text.includes(term);
+        const matchesPin = !pinnedOnly || pinned.includes(id);
+        card.classList.toggle("d-none", !(matchesSearch && matchesPin));
+      });
+    };
+
+    document.querySelectorAll(".pin-notice-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-notice-id");
+        let pinned = getPinned();
+        if (pinned.includes(id)) {
+          pinned = pinned.filter((item) => item !== id);
+        } else {
+          pinned.push(id);
+        }
+        setPinned(pinned);
+        refreshUI();
+      });
+    });
+
+    searchInput?.addEventListener("input", refreshUI);
+
+    togglePinnedBtn?.addEventListener("click", () => {
+      pinnedOnly = !pinnedOnly;
+      togglePinnedBtn.classList.toggle("btn-campus", pinnedOnly);
+      togglePinnedBtn.classList.toggle("btn-outline-campus", !pinnedOnly);
+      refreshUI();
+    });
+
+    refreshUI();
+
+    const summaryModalEl = document.getElementById("aiNoticeSummaryModal");
+    const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content") || "";
+    document.querySelectorAll(".summarize-notice-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!summaryModalEl || !window.bootstrap) return;
+        const modal = window.bootstrap.Modal.getOrCreateInstance(summaryModalEl);
+        document.getElementById("summaryLoading").classList.remove("d-none");
+        document.getElementById("summaryContent").classList.add("d-none");
+        document.getElementById("summaryNoticeTitle").textContent = "Generating Summary...";
+        modal.show();
+
+        try {
+          const resp = await fetch(btn.getAttribute("data-url"), {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+            },
+          });
+          const data = await resp.json();
+          document.getElementById("summaryNoticeTitle").textContent = data.title || "Notice Summary";
+          document.getElementById("summaryText").textContent = data.summary || "";
+
+          const datesList = document.getElementById("summaryDatesList");
+          datesList.innerHTML = "";
+          if (data.dates && data.dates.length) {
+            data.dates.forEach((d) => {
+              const li = document.createElement("li");
+              li.textContent = d;
+              datesList.appendChild(li);
+            });
+          } else {
+            const li = document.createElement("li");
+            li.className = "text-muted";
+            li.textContent = "No specific dates mentioned in notice text.";
+            datesList.appendChild(li);
+          }
+
+          const eligList = document.getElementById("summaryEligibilityList");
+          eligList.innerHTML = "";
+          if (data.eligibility && data.eligibility.length) {
+            data.eligibility.forEach((e) => {
+              const li = document.createElement("li");
+              li.textContent = e;
+              eligList.appendChild(li);
+            });
+          } else {
+            const li = document.createElement("li");
+            li.className = "text-muted";
+            li.textContent = "No specific eligibility clause mentioned.";
+            eligList.appendChild(li);
+          }
+
+          document.getElementById("summarySourceBadge").textContent =
+            data.used_ai ? "Mode: Gemini AI (grounded in original notice)" : "Mode: Extractive Rule-Based Summarizer";
+          document.getElementById("summaryLoading").classList.add("d-none");
+          document.getElementById("summaryContent").classList.remove("d-none");
+        } catch (err) {
+          document.getElementById("summaryText").textContent = "Failed to summarize notice.";
+          document.getElementById("summaryLoading").classList.add("d-none");
+          document.getElementById("summaryContent").classList.remove("d-none");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

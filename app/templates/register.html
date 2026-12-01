@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}Register Account | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width: 580px;">
+    <div class="text-center mb-4">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Campus Logo" width="52" height="52" class="mb-2">
+      <h3 class="fw-bold mb-1">Create Campus Account</h3>
+      <p class="text-muted small mb-0">Register as a Student, Teacher, or Campus Administrator</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {% set selected_role = form_data.get('role', 'student') %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Account Role</label>
+        <div class="btn-group w-100" role="group" aria-label="Account role selector">
+          <input type="radio" class="btn-check" name="role" id="roleStudent" value="student" {% if selected_role == 'student' %}checked{% endif %} onchange="toggleRoleFields()">
+          <label class="btn btn-outline-primary fw-semibold" for="roleStudent"><i class="bi bi-mortarboard me-1"></i>Student</label>
+
+          <input type="radio" class="btn-check" name="role" id="roleTeacher" value="teacher" {% if selected_role == 'teacher' %}checked{% endif %} onchange="toggleRoleFields()">
+          <label class="btn btn-outline-primary fw-semibold" for="roleTeacher"><i class="bi bi-person-workspace me-1"></i>Teacher</label>
+
+          <input type="radio" class="btn-check" name="role" id="roleAdmin" value="admin" {% if selected_role == 'admin' %}checked{% endif %} onchange="toggleRoleFields()">
+          <label class="btn btn-outline-primary fw-semibold" for="roleAdmin"><i class="bi bi-shield-lock me-1"></i>Admin</label>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="name" class="form-label fw-semibold small">Full Name</label>
+          <input type="text" class="form-control" id="name" name="name" value="{{ form_data.get('name', '') }}" placeholder="Aarav Sharma" required>
+        </div>
+        <div class="col-md-6" id="rollFieldGroup">
+          <label for="roll_number" class="form-label fw-semibold small" id="rollLabel">Roll Number / ID</label>
+          <input type="text" class="form-control" id="roll_number" name="roll_number" value="{{ form_data.get('roll_number', '') }}" placeholder="CS2024001">
+        </div>
+
+        <div class="col-12">
+          <label for="email" class="form-label fw-semibold small">College Email Address</label>
+          <input type="email" class="form-control" id="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="name@campus.edu" required>
+        </div>
+
+        <div class="col-md-7" id="departmentGroup">
+          <label for="department" class="form-label fw-semibold small">Department</label>
+          <select class="form-select" id="department" name="department">
+            <option value="" disabled {% if not form_data.get('department') %}selected{% endif %}>Select Department</option>
+            {% for dept in departments %}
+              <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+            {% endfor %}
+            <option value="Administration" {% if form_data.get('department') == 'Administration' %}selected{% endif %}>Administration</option>
+          </select>
+        </div>
+
+        <div class="col-md-5" id="semesterGroup">
+          <label for="semester" class="form-label fw-semibold small">Semester</label>
+          <select class="form-select" id="semester" name="semester">
+            {% for sem in range(1, 9) %}
+              <option value="{{ sem }}" {% if form_data.get('semester') == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 d-none" id="authCodeGroup">
+          <label for="auth_code" class="form-label fw-semibold small" id="authCodeLabel">Authorization Code</label>
+          <input type="password" class="form-control" id="auth_code" name="auth_code" placeholder="Enter authorization code">
+          <div class="form-text" id="authCodeHelp">
+            {% if not admin_exists %}
+              No admin exists yet — the first Administrator account can register without an authorization code.
+            {% else %}
+              Enter the Admin or Teacher authorization code configured for your institution.
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="password" class="form-label fw-semibold small">Password</label>
+          <input type="password" class="form-control" id="password" name="password" minlength="8" placeholder="Min. 8 characters" required>
+        </div>
+        <div class="col-md-6">
+          <label for="confirm_password" class="form-label fw-semibold small">Confirm Password</label>
+          <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" placeholder="Re-enter password" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-campus w-100 py-2 mt-4">
+        <i class="bi bi-person-check me-2"></i>Create Account
+      </button>
+    </form>
+
+    <div class="text-center mt-4 pt-3 border-top small text-muted">
+      Already registered? <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Sign in here</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ADMIN_EXISTS = {{ 'true' if admin_exists else 'false' }};
+
+  function toggleRoleFields() {
+    const role = document.querySelector("input[name='role']:checked")?.value || "student";
+    const semGroup = document.getElementById("semesterGroup");
+    const rollInput = document.getElementById("roll_number");
+    const rollLabel = document.getElementById("rollLabel");
+    const deptSelect = document.getElementById("department");
+    const authCodeGroup = document.getElementById("authCodeGroup");
+    const authCodeInput = document.getElementById("auth_code");
+    const authCodeLabel = document.getElementById("authCodeLabel");
+
+    if (role === "student") {
+      semGroup.classList.remove("d-none");
+      authCodeGroup.classList.add("d-none");
+      authCodeInput.required = false;
+      rollInput.required = true;
+      rollInput.placeholder = "CS2024001";
+      rollLabel.textContent = "Roll Number";
+      deptSelect.required = true;
+    } else if (role === "teacher") {
+      semGroup.classList.add("d-none");
+      authCodeGroup.classList.remove("d-none");
+      authCodeInput.required = true;
+      rollInput.required = false;
+      rollInput.placeholder = "FAC-CS-101 (optional)";
+      rollLabel.textContent = "Faculty ID (Optional)";
+      deptSelect.required = true;
+      authCodeLabel.textContent = "Teacher Authorization Code";
+    } else {
+      semGroup.classList.add("d-none");
+      if (ADMIN_EXISTS) {
+        authCodeGroup.classList.remove("d-none");
+        authCodeInput.required = true;
+      } else {
+        authCodeGroup.classList.add("d-none");
+        authCodeInput.required = false;
+      }
+      rollInput.required = false;
+      rollInput.placeholder = "ADM-01 (optional)";
+      rollLabel.textContent = "Staff ID (Optional)";
+      deptSelect.required = false;
+      authCodeLabel.textContent = "Admin Authorization Code";
+    }
+  }
+  document.addEventListener("DOMContentLoaded", toggleRoleFields);
+</script>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}Home | AI-Based Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<section class="hero-section py-5">
+  <div class="container py-lg-4 position-relative" style="z-index: 1;">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge bg-white text-primary rounded-pill px-3 py-2 mb-3 fw-semibold">
+          <i class="bi bi-stars me-1"></i> Unified Smart Campus Platform
+        </span>
+        <h1 class="display-5 fw-bold mb-3">AI-Based Smart Campus Assistant</h1>
+        <p class="lead opacity-90 mb-4">
+          Access your class timetable, examination schedules, official college notices,
+          upcoming campus events, and an intelligent campus chatbot — all in one centralized portal.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+              {% set dash_url = url_for('admin.dashboard') %}
+            {% elif current_user.is_teacher %}
+              {% set dash_url = url_for('teacher.dashboard') %}
+            {% else %}
+              {% set dash_url = url_for('student.dashboard') %}
+            {% endif %}
+            <a href="{{ dash_url }}" class="btn btn-light text-primary fw-bold btn-lg px-4 rounded-pill">
+              <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+            </a>
+            {% if current_user.role == 'student' %}
+            <a href="{{ url_for('chatbot.chat_page') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+              <i class="bi bi-robot me-2"></i>Open AI Chatbot
+            </a>
+            {% endif %}
+          {% else %}
+            <a href="{{ url_for('auth.login', role='student') }}" class="btn btn-light text-primary fw-bold btn-lg px-4 rounded-pill">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Student Login
+            </a>
+            <a href="{{ url_for('auth.login', role='teacher') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+              <i class="bi bi-person-workspace me-2"></i>Teacher Login
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-info text-dark fw-bold btn-lg px-4 rounded-pill">
+              <i class="bi bi-person-plus me-2"></i>Register
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-card p-4 text-white">
+          <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2"></i>Smart Campus Capabilities</h5>
+          <div class="d-flex flex-column gap-3 small">
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-calendar-week fs-4 text-info"></i>
+              <div>
+                <div class="fw-semibold">Live Department Timetables</div>
+                <div class="opacity-75">Filter daily lectures, labs, timings, and room numbers.</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-journal-check fs-4 text-info"></i>
+              <div>
+                <div class="fw-semibold">Examination Schedule Tracker</div>
+                <div class="opacity-75">Never miss an exam date, session timing, or exam hall.</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-robot fs-4 text-info"></i>
+              <div>
+                <div class="fw-semibold">Database-Grounded AI Assistant</div>
+                <div class="opacity-75">Instant NLP answers backed directly by college PostgreSQL records.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">Everything Students &amp; Administration Need</h2>
+      <p class="text-muted">Designed to streamline campus communication and academic organization.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-calendar3"></i></div>
+          <h5 class="fw-bold">Class Timetable</h5>
+          <p class="text-muted small mb-0">Day-wise class schedules filtered by department and semester with classroom locations.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-clipboard2-check"></i></div>
+          <h5 class="fw-bold">Exam Schedules</h5>
+          <p class="text-muted small mb-0">Complete examination dates, subject details, timings, and room allocations.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-megaphone"></i></div>
+          <h5 class="fw-bold">Official Notices</h5>
+          <p class="text-muted small mb-0">Searchable academic, exam, scholarship, and administrative circulars.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-calendar-event"></i></div>
+          <h5 class="fw-bold">Campus Events</h5>
+          <p class="text-muted small mb-0">Stay updated on hackathons, technical workshops, seminars, and cultural fests.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-chat-dots"></i></div>
+          <h5 class="fw-bold">AI Campus Chatbot</h5>
+          <p class="text-muted small mb-0">Ask natural questions and receive accurate answers retrieved live from PostgreSQL.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-campus p-4 h-100">
+          <div class="feature-icon mb-3"><i class="bi bi-shield-lock"></i></div>
+          <h5 class="fw-bold">Admin Control Panel</h5>
+          <p class="text-muted small mb-0">Role-protected dashboard to manage students, notices, events, timetables, and exams.</p>
+        </div>
+      </div>
+    </div>
+
+    {% if latest_notices or upcoming_events %}
+    <div class="row g-4 mt-4">
+      <div class="col-lg-6">
+        <div class="card-campus p-4 h-100">
+          <h5 class="fw-bold mb-3"><i class="bi bi-megaphone text-primary me-2"></i>Recent College Notices</h5>
+          {% if latest_notices %}
+            <div class="list-group list-group-flush">
+              {% for notice in latest_notices %}
+                <div class="list-group-item px-0">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge badge-soft-blue">{{ notice.category }}</span>
+                    <small class="text-muted">{{ notice.created_at.strftime('%d %b %Y') }}</small>
+                  </div>
+                  <h6 class="fw-semibold mb-1">{{ notice.title }}</h6>
+                  <p class="small text-muted mb-0">{{ notice.description[:120] }}{% if notice.description|length > 120 %}...{% endif %}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">No notices published yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-campus p-4 h-100">
+          <h5 class="fw-bold mb-3"><i class="bi bi-calendar-event text-primary me-2"></i>Upcoming Campus Events</h5>
+          {% if upcoming_events %}
+            <div class="list-group list-group-flush">
+              {% for event in upcoming_events %}
+                <div class="list-group-item px-0">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold text-primary small">{{ event.event_date.strftime('%d %b %Y, %I:%M %p') }}</span>
+                    <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ event.venue }}</small>
+                  </div>
+                  <h6 class="fw-semibold mb-1">{{ event.title }}</h6>
+                  <p class="small text-muted mb-0">Organized by {{ event.organizer }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">No upcoming campus events scheduled yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Smart Attendance Tracker | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-check2-square text-primary me-2"></i>Smart Attendance Tracker</h3>
+    <p class="text-muted small mb-0">Track your subject-wise attendance percentage, classes attended, and 75% eligibility standing.</p>
+  </div>
+  <span class="badge {% if overall_pct >= 75 or total_classes == 0 %}badge-soft-blue{% else %}bg-danger-subtle text-danger{% endif %} px-3 py-2 rounded-pill fs-6">
+    Overall: {{ overall_pct }}%
+  </span>
+</div>
+
+{% if low_subjects %}
+<div class="alert alert-warning border-0 shadow-sm d-flex align-items-start gap-3 mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+  <div>
+    <h6 class="fw-bold mb-1">Low Attendance Warning (Below 75%)</h6>
+    <p class="small mb-0">
+      Your attendance is currently below 75% in:
+      <strong>{{ low_subjects | map(attribute='subject') | join(', ') }}</strong>.
+      Attend upcoming classes regularly to maintain examination eligibility.
+    </p>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-label mb-1">Overall Attendance</div>
+      <div class="stat-value {% if overall_pct < 75 and total_classes > 0 %}text-danger{% else %}text-primary{% endif %}">{{ overall_pct }}%</div>
+      <div class="progress mt-2" style="height: 8px;">
+        <div class="progress-bar {% if overall_pct >= 75 %}bg-success{% elif overall_pct >= 65 %}bg-warning{% else %}bg-danger{% endif %}"
+             role="progressbar" style="width: {{ overall_pct }}%" aria-valuenow="{{ overall_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-label mb-1">Classes Attended</div>
+      <div class="stat-value">{{ total_attended }} <span class="fs-6 text-muted fw-normal">/ {{ total_classes }}</span></div>
+      <div class="small text-muted">Across {{ records|length }} subject{{ 's' if records|length != 1 else '' }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-label mb-1">Attendance Status</div>
+      <div class="stat-value">
+        {% if total_classes == 0 %}
+          <span class="badge bg-secondary">No Records</span>
+        {% elif overall_pct >= 75 %}
+          <span class="badge bg-success">Eligible (Good)</span>
+        {% elif overall_pct >= 65 %}
+          <span class="badge bg-warning text-dark">Warning</span>
+        {% else %}
+          <span class="badge bg-danger">Low Attendance</span>
+        {% endif %}
+      </div>
+      <div class="small text-muted">Minimum required: 75%</div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject-Wise Attendance Cards -->
+<div class="row g-3 mb-4">
+  {% if records %}
+    {% for item in records %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card-campus p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h6 class="fw-bold mb-0">{{ item.subject }}</h6>
+            {% if item.status == 'Good' %}
+              <span class="badge bg-success-subtle text-success">Good</span>
+            {% elif item.status == 'Warning' %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">Warning</span>
+            {% elif item.status == 'Low' %}
+              <span class="badge bg-danger-subtle text-danger">Low</span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-secondary">No Classes</span>
+            {% endif %}
+          </div>
+          <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <span class="fs-4 fw-bold {% if item.is_low %}text-danger{% else %}text-primary{% endif %}">{{ item.percentage }}%</span>
+            <span class="small text-muted">{{ item.attended_classes }} / {{ item.total_classes }} attended</span>
+          </div>
+          <div class="progress mb-2" style="height: 10px;">
+            <div class="progress-bar {% if item.percentage >= 75 %}bg-primary{% elif item.percentage >= 65 %}bg-warning{% else %}bg-danger{% endif %}"
+                 role="progressbar" style="width: {{ item.percentage }}%" aria-valuenow="{{ item.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+          {% if item.is_low %}
+            <div class="small text-danger mt-1"><i class="bi bi-exclamation-circle me-1"></i>Below 75% threshold</div>
+          {% else %}
+            <div class="small text-muted mt-1"><i class="bi bi-check-circle text-success me-1"></i>Meeting 75% attendance target</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="col-12">
+      <div class="card-campus p-5 text-center text-muted">
+        <i class="bi bi-calendar-check fs-1 d-block mb-2"></i>
+        <h6 class="fw-semibold">No Attendance Records Yet</h6>
+        <p class="small mb-0">Subject-wise attendance marked by your teachers or admin will appear here.</p>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+{% if recent_logs %}
+<div class="card-campus p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Recent Attendance Log</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-campus mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+          <tr>
+            <td class="text-nowrap">{{ log.date.strftime('%d %b %Y (%a)') }}</td>
+            <td class="fw-medium">{{ log.attendance.subject }}</td>
+            <td>
+              {% if log.status == 'Present' %}
+                <span class="badge bg-success-subtle text-success">Present</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">Absent</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ log.remarks or '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

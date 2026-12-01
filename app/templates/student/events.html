@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Campus Events | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-calendar-event text-primary me-2"></i>Campus Events</h3>
+  <p class="text-muted small mb-0">Discover workshops, hackathons, seminars, and export events directly to your calendar.</p>
+</div>
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('events.view_events') }}" class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label for="q" class="form-label small fw-semibold">Search Events</label>
+      <input type="text" class="form-control" id="q" name="q" value="{{ search_query }}" placeholder="Search by event name, venue, or organizer...">
+    </div>
+    <div class="col-md-4">
+      <label for="filter" class="form-label small fw-semibold">Timeline</label>
+      <select class="form-select" id="filter" name="filter">
+        <option value="upcoming" {% if timeline == 'upcoming' %}selected{% endif %}>Upcoming Events</option>
+        <option value="all" {% if timeline == 'all' %}selected{% endif %}>All Events</option>
+        <option value="past" {% if timeline == 'past' %}selected{% endif %}>Past Events</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </div>
+  </form>
+</div>
+
+{% if events %}
+  <div class="row g-4">
+    {% for event in events %}
+      <div class="col-md-6">
+        <div class="card-campus p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge badge-soft-blue rounded-pill px-3 py-2">
+              <i class="bi bi-calendar2-check me-1"></i>{{ event.event_date.strftime('%d %b %Y, %I:%M %p') }}
+            </span>
+            <button type="button" class="btn btn-sm btn-light border interested-event-btn" data-event-id="{{ event.id }}">
+              <i class="bi bi-star me-1"></i><span>Interested</span>
+            </button>
+          </div>
+          <h5 class="fw-bold mb-2">{{ event.title }}</h5>
+          <p class="text-secondary small flex-grow-1 mb-3">{{ event.description }}</p>
+          <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+            <div>
+              <div><i class="bi bi-geo-alt text-primary me-1"></i><strong>Venue:</strong> {{ event.venue }}</div>
+              <div><i class="bi bi-people text-primary me-1"></i><strong>Organizer:</strong> {{ event.organizer }}</div>
+            </div>
+            <button type="button"
+                    class="btn btn-sm btn-outline-campus add-ics-btn"
+                    data-title="{{ event.title }}"
+                    data-desc="{{ event.description }}"
+                    data-venue="{{ event.venue }}"
+                    data-start="{{ event.event_date.strftime('%Y%m%dT%H%M%SZ') }}">
+              <i class="bi bi-calendar-plus me-1"></i>Add to Calendar
+            </button>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">
+    <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+    <h6 class="fw-semibold">No Campus Events Found</h6>
+    <p class="small mb-0">Check back soon for new campus activities and workshops.</p>
+  </div>
+{% endif %}
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const KEY = "smart_campus_saved_events";
+    const getSaved = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+    const setSaved = (ids) => localStorage.setItem(KEY, JSON.stringify(ids));
+
+    const refreshInterested = () => {
+      const saved = getSaved();
+      document.querySelectorAll(".interested-event-btn").forEach((btn) => {
+        const id = btn.getAttribute("data-event-id");
+        const active = saved.includes(id);
+        btn.classList.toggle("btn-warning", active);
+        btn.classList.toggle("btn-light", !active);
+        btn.innerHTML = active
+          ? '<i class="bi bi-star-fill me-1"></i><span>Going</span>'
+          : '<i class="bi bi-star me-1"></i><span>Interested</span>';
+      });
+    };
+
+    document.querySelectorAll(".interested-event-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-event-id");
+        let saved = getSaved();
+        saved = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
+        setSaved(saved);
+        refreshInterested();
+      });
+    });
+
+    document.querySelectorAll(".add-ics-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const title = btn.getAttribute("data-title") || "Campus Event";
+        const desc = (btn.getAttribute("data-desc") || "").replace(/\r?\n/g, " ");
+        const venue = btn.getAttribute("data-venue") || "Campus";
+        const start = btn.getAttribute("data-start");
+        const ics = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//Smart Campus Assistant//EN",
+          "BEGIN:VEVENT",
+          `DTSTART:${start}`,
+          `SUMMARY:${title}`,
+          `DESCRIPTION:${desc}`,
+          `LOCATION:${venue}`,
+          "END:VEVENT",
+          "END:VCALENDAR",
+        ].join("\r\n");
+
+        const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      });
+    });
+
+    refreshInterested();
+  });
+</script>
+{% endblock %}

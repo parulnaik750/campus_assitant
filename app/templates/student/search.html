@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Smart Campus Search | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-search text-primary me-2"></i>Smart Campus Search</h3>
+  <p class="text-muted small mb-0">Search across notices, events, timetables, exam schedules, library books, placements, and internships.</p>
+</div>
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('search.smart_search') }}" class="row g-3 align-items-end">
+    <div class="col-md-7">
+      <label for="searchQ" class="form-label small fw-semibold">Search Keyword</label>
+      <input type="text" id="searchQ" name="q" class="form-control" value="{{ query_text }}" placeholder="e.g. DBMS, Hackathon, TechNova, Scholarship, Silberschatz..." required autofocus>
+    </div>
+    <div class="col-md-3">
+      <label for="scope" class="form-label small fw-semibold">Category Scope</label>
+      <select id="scope" name="scope" class="form-select">
+        <option value="all" {% if selected_scope == 'all' %}selected{% endif %}>All Categories</option>
+        <option value="notices" {% if selected_scope == 'notices' %}selected{% endif %}>Notices</option>
+        <option value="events" {% if selected_scope == 'events' %}selected{% endif %}>Campus Events</option>
+        <option value="timetable" {% if selected_scope == 'timetable' %}selected{% endif %}>Timetable</option>
+        <option value="exams" {% if selected_scope == 'exams' %}selected{% endif %}>Exam Schedules</option>
+        <option value="books" {% if selected_scope == 'books' %}selected{% endif %}>Library Books</option>
+        <option value="placements" {% if selected_scope == 'placements' %}selected{% endif %}>Placements</option>
+        <option value="internships" {% if selected_scope == 'internships' %}selected{% endif %}>Internships</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Search</button>
+    </div>
+  </form>
+</div>
+
+{% if query_text %}
+  <div class="mb-3 small text-muted">
+    Found <strong>{{ total_matches }}</strong> result{{ 's' if total_matches != 1 else '' }} for <strong>"{{ query_text }}"</strong>
+  </div>
+
+  {% if total_matches == 0 %}
+    <div class="card-campus p-5 text-center text-muted">
+      <i class="bi bi-search fs-1 d-block mb-2"></i>
+      <h6 class="fw-semibold">No Matching Campus Records</h6>
+      <p class="small mb-0">Try searching with a broader subject, company, or event keyword.</p>
+    </div>
+  {% else %}
+    <div class="d-flex flex-column gap-4">
+      {% if results.notices %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-megaphone text-primary me-2"></i>Notices ({{ results.notices|length }})</h5>
+          <a href="{{ url_for('notices.view_notices', q=query_text) }}" class="small text-decoration-none">Open Notices &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for n in results.notices %}
+            <div class="list-group-item px-0">
+              <span class="badge badge-soft-blue me-2">{{ n.category }}</span>
+              <strong>{{ n.title }}</strong>
+              <p class="small text-muted mb-0 mt-1">{{ n.description[:150] }}...</p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if results.timetable %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-calendar-week text-primary me-2"></i>Timetable ({{ results.timetable|length }})</h5>
+          <a href="{{ url_for('timetable.view_timetable') }}" class="small text-decoration-none">Open Timetable &rarr;</a>
+        </div>
+        <div class="row g-2">
+          {% for t in results.timetable %}
+            <div class="col-md-6">
+              <div class="p-2 border rounded bg-light-subtle small">
+                <strong>{{ t.subject }}</strong> — {{ t.day }} ({{ t.start_time }}–{{ t.end_time }}) | Room {{ t.room }} ({{ t.department }}, Sem {{ t.semester }})
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if results.exams %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-journal-check text-primary me-2"></i>Examination Schedules ({{ results.exams|length }})</h5>
+          <a href="{{ url_for('exams.view_exams', q=query_text) }}" class="small text-decoration-none">Open Exam Schedule &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for ex in results.exams %}
+            <div class="list-group-item px-0 small">
+              <strong>{{ ex.subject }}</strong> — {{ ex.exam_date.strftime('%d %b %Y') }} ({{ ex.exam_time }}) | Hall: {{ ex.room }} ({{ ex.department }}, Sem {{ ex.semester }})
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if results.events %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>Campus Events ({{ results.events|length }})</h5>
+          <a href="{{ url_for('events.view_events', q=query_text) }}" class="small text-decoration-none">Open Events &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for ev in results.events %}
+            <div class="list-group-item px-0 small">
+              <strong>{{ ev.title }}</strong> — {{ ev.event_date.strftime('%d %b %Y, %I:%M %p') }} at {{ ev.venue }} ({{ ev.organizer }})
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if results.books %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-book text-primary me-2"></i>Library Books ({{ results.books|length }})</h5>
+          <a href="{{ url_for('library.view_library', q=query_text) }}" class="small text-decoration-none">Open Library &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for b in results.books %}
+            <div class="list-group-item px-0 small">
+              <strong>{{ b.title }}</strong> by {{ b.author }} ({{ b.subject }}) — {{ b.available_copies }}/{{ b.total_copies }} copies available
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if results.placements or results.internships %}
+      <div class="card-campus p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-briefcase text-primary me-2"></i>Placements &amp; Internships ({{ results.placements|length + results.internships|length }})</h5>
+          <a href="{{ url_for('placements.view_placements', q=query_text) }}" class="small text-decoration-none">Open Placement Portal &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush small">
+          {% for p in results.placements %}
+            <div class="list-group-item px-0">
+              <span class="badge bg-success-subtle text-success me-1">Placement</span>
+              <strong>{{ p.company.name }} — {{ p.role_title }}</strong> ({{ p.salary_package }}) • Deadline: {{ p.deadline.strftime('%d %b %Y') }}
+            </div>
+          {% endfor %}
+          {% for i in results.internships %}
+            <div class="list-group-item px-0">
+              <span class="badge bg-info-subtle text-info-emphasis me-1">Internship</span>
+              <strong>{{ i.company.name }} — {{ i.role_title }}</strong> ({{ i.stipend }}) • Deadline: {{ i.deadline.strftime('%d %b %Y') }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

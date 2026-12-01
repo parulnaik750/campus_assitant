@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Smart Campus Assistant{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-hero mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <span class="badge bg-info text-dark mb-2">Administrator Control Panel</span>
+      <h2 class="fw-bold mb-1">Welcome, {{ current_user.name }}</h2>
+      <p class="mb-0 opacity-75 small">Manage students, academic timetables, exam schedules, notices, events, and chatbot FAQs.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <form method="POST" action="{{ url_for('admin.seed_sample_data_route') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-info text-dark fw-semibold btn-sm rounded-pill px-3">
+          <i class="bi bi-database-add me-1"></i>Load Sample Campus Data
+        </button>
+      </form>
+      <a href="{{ url_for('admin.manage_notices') }}" class="btn btn-light text-primary fw-semibold btn-sm rounded-pill px-3">
+        <i class="bi bi-plus-circle me-1"></i>Post Notice
+      </a>
+      <a href="{{ url_for('admin.manage_events') }}" class="btn btn-outline-light btn-sm rounded-pill px-3">
+        <i class="bi bi-calendar-plus me-1"></i>Add Event
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Total Students</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_students }}</div>
+      <a href="{{ url_for('admin.manage_students', role='student') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Total Teachers</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_teachers }}</div>
+      <a href="{{ url_for('admin.manage_students', role='teacher') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Total Notices</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_notices }}</div>
+      <a href="{{ url_for('admin.manage_notices') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Campus Events</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_events }}</div>
+      <a href="{{ url_for('admin.manage_events') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Timetable Slots</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_timetable }}</div>
+      <a href="{{ url_for('admin.manage_timetable') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-metric-card h-100">
+      <div class="text-muted small fw-semibold">Exam Schedules</div>
+      <div class="fs-2 fw-bold text-primary">{{ total_exams }}</div>
+      <a href="{{ url_for('admin.manage_exams') }}" class="small text-decoration-none">Manage &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Access to Advanced Campus Modules -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('attendance.manage_attendance') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-check2-square text-primary me-2"></i>Attendance
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('assignments.manage_assignments') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-file-earmark-text text-primary me-2"></i>Assignments
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('placements.manage_placements') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-briefcase text-primary me-2"></i>Placements
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('library.manage_library') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-book text-primary me-2"></i>Digital Library
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('lost_found.manage_lost_found') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-box-seam text-primary me-2"></i>Lost &amp; Found
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('helpdesk.manage_helpdesk') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-life-preserver text-primary me-2"></i>Help Desk
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('feedback.manage_feedback') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-chat-square-heart text-primary me-2"></i>Feedback
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('campus_map.manage_campus_map') }}" class="btn btn-light border w-100 text-start py-2 px-3">
+      <i class="bi bi-compass text-primary me-2"></i>Campus Map
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Recently Registered Students</h5>
+        <a href="{{ url_for('admin.manage_students') }}" class="btn btn-sm btn-outline-campus">View All</a>
+      </div>
+      {% if recent_students %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Roll No</th>
+                <th>Department</th>
+                <th>Sem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in recent_students %}
+                <tr>
+                  <td class="fw-semibold">{{ s.name }}</td>
+                  <td><span class="badge badge-soft-blue">{{ s.roll_number }}</span></td>
+                  <td class="small text-muted">{{ s.department }}</td>
+                  <td>{{ s.semester }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No students registered yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-megaphone text-primary me-2"></i>Latest Published Notices</h5>
+        <a href="{{ url_for('admin.manage_notices') }}" class="btn btn-sm btn-outline-campus">View All</a>
+      </div>
+      {% if recent_notices %}
+        <div class="list-group list-group-flush">
+          {% for notice in recent_notices %}
+            <div class="list-group-item px-0">
+              <div class="d-flex justify-content-between">
+                <span class="badge badge-soft-blue">{{ notice.category }}</span>
+                <small class="text-muted">{{ notice.created_at.strftime('%d %b %Y') }}</small>
+              </div>
+              <div class="fw-semibold mt-1">{{ notice.title }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No notices published yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Chatbot FAQ Knowledge Base Management -->
+<div class="card-campus p-4">
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-robot text-primary me-2"></i>Chatbot Knowledge Base (FAQs: {{ total_faqs }})</h5>
+      <p class="text-muted small mb-0">Information stored here powers the AI Chatbot's answers for office timings, departments, and campus policies.</p>
+    </div>
+    <button class="btn btn-campus btn-sm" data-bs-toggle="modal" data-bs-target="#addFaqModal">
+      <i class="bi bi-plus-lg me-1"></i>Add FAQ
+    </button>
+  </div>
+
+  {% if faqs %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Question</th>
+            <th>Answer</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for faq in faqs %}
+            <tr>
+              <td><span class="badge badge-soft-blue">{{ faq.category }}</span></td>
+              <td class="fw-semibold small">{{ faq.question }}</td>
+              <td class="small text-muted">{{ faq.answer[:120] }}{% if faq.answer|length > 120 %}...{% endif %}</td>
+              <td class="text-end">
+                <form method="POST" action="{{ url_for('admin.delete_faq', faq_id=faq.id) }}" data-confirm="Delete this FAQ entry?" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No FAQs added yet. Run <code>flask seed-db</code> or add an FAQ above.</p>
+  {% endif %}
+</div>
+
+<!-- Add FAQ Modal -->
+<div class="modal fade" id="addFaqModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for('admin.add_faq') }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Add Chatbot FAQ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Category</label>
+          <input type="text" name="category" class="form-control" placeholder="e.g. Administration, Library, Hostel" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Question</label>
+          <input type="text" name="question" class="form-control" placeholder="e.g. What are college office timings?" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Answer</label>
+          <textarea name="answer" class="form-control" rows="3" required></textarea>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Keywords (optional)</label>
+          <input type="text" name="keywords" class="form-control" placeholder="office, hours, timings, admin">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-campus">Save FAQ</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

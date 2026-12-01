@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="student-banner mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-md-8">
+      <div class="small text-uppercase fw-semibold opacity-75 mb-1">Student Portal</div>
+      <h2 class="fw-bold mb-2">Welcome, {{ current_user.name }}</h2>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-white text-primary px-3 py-2 rounded-pill">
+          <i class="bi bi-person-badge me-1"></i>Roll No: {{ current_user.roll_number or 'N/A' }}
+        </span>
+        <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill">
+          <i class="bi bi-building me-1"></i>{{ current_user.department }}
+        </span>
+        <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill">
+          <i class="bi bi-layers me-1"></i>Semester {{ current_user.semester or '-' }}
+        </span>
+      </div>
+    </div>
+    <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+      <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-outline-light fw-semibold rounded-pill px-3">
+        <i class="bi bi-calendar-week me-1"></i>Timetable
+      </a>
+      <a href="{{ url_for('chatbot.chat_page') }}" class="btn btn-light text-primary fw-bold rounded-pill px-4">
+        <i class="bi bi-robot me-2"></i>Ask AI Assistant
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="stat-label">Today's Classes ({{ today_name }})</span>
+        <i class="bi bi-calendar-week text-primary fs-4"></i>
+      </div>
+      <div class="stat-value">{{ today_classes|length }}</div>
+      <div class="small text-muted">{{ total_weekly_classes }} weekly slots total</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="stat-label">Upcoming Exams</span>
+        <i class="bi bi-journal-check text-primary fs-4"></i>
+      </div>
+      <div class="stat-value">{{ upcoming_exams|length }}</div>
+      {% if next_exam %}
+        {% set days_left = (next_exam.exam_date - today_date).days %}
+        <div class="small text-primary fw-semibold">
+          Next: {{ next_exam.subject[:24] }}{% if next_exam.subject|length > 24 %}...{% endif %} ({% if days_left == 0 %}Today{% else %}in {{ days_left }}d{% endif %})
+        </div>
+      {% else %}
+        <div class="small text-muted">No pending exams</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="stat-label">Recent Notices</span>
+        <i class="bi bi-megaphone text-primary fs-4"></i>
+      </div>
+      <div class="stat-value">{{ latest_notices|length }}</div>
+      <a href="{{ url_for('notices.view_notices') }}" class="small text-decoration-none">Read circulars &rarr;</a>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="stat-label">Upcoming Events</span>
+        <i class="bi bi-calendar-event text-primary fs-4"></i>
+      </div>
+      <div class="stat-value">{{ upcoming_events|length }}</div>
+      <a href="{{ url_for('events.view_events') }}" class="small text-decoration-none">Explore campus &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<!-- Smart Campus Feature Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <a href="{{ url_for('attendance.view_attendance') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold small text-primary"><i class="bi bi-check2-square me-1"></i>Attendance</span>
+          {% if low_attendance_count > 0 %}
+            <span class="badge bg-danger-subtle text-danger">{{ low_attendance_count }} Low</span>
+          {% else %}
+            <span class="badge bg-success-subtle text-success">On Track</span>
+          {% endif %}
+        </div>
+        <div class="fs-4 fw-bold">{{ attendance_pct }}%</div>
+        <div class="progress mt-2" style="height: 6px;">
+          <div class="progress-bar {% if attendance_pct >= 75 or attendance_total == 0 %}bg-primary{% else %}bg-danger{% endif %}" style="width: {{ attendance_pct }}%"></div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <a href="{{ url_for('study.study_assistant_page') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-2"><i class="bi bi-mortarboard me-1"></i>AI Study Assistant</div>
+        <div class="fw-semibold">7 Core Subjects</div>
+        <div class="small text-muted">Short notes, code examples &amp; exam prep &rarr;</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <a href="{{ url_for('assignments.view_assignments') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-2"><i class="bi bi-file-earmark-text me-1"></i>Assignments</div>
+        <div class="fs-4 fw-bold">{{ assignments_count }}</div>
+        <div class="small text-muted">Active course assignments &amp; marks &rarr;</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <a href="{{ url_for('placements.view_placements') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-2"><i class="bi bi-briefcase me-1"></i>Placement Portal</div>
+        <div class="fs-4 fw-bold">{{ active_opportunities_count }}</div>
+        <div class="small text-muted">Open placements &amp; internships &rarr;</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('library.view_library') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-1"><i class="bi bi-book me-1"></i>Digital Library</div>
+        <div class="fw-semibold">{{ available_books_count }} Available Titles</div>
+        <div class="small text-muted">Search books by subject or author &rarr;</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('lost_found.view_lost_found') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-1"><i class="bi bi-box-seam me-1"></i>Lost &amp; Found</div>
+        <div class="fw-semibold">{{ open_lost_found_count }} Open Reports</div>
+        <div class="small text-muted">Report or claim campus items &rarr;</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('helpdesk.student_helpdesk') }}" class="text-decoration-none text-dark">
+      <div class="card-campus p-3 h-100">
+        <div class="fw-bold small text-primary mb-1"><i class="bi bi-life-preserver me-1"></i>Student Help Desk</div>
+        <div class="fw-semibold">{{ open_tickets_count }} Open Ticket{{ 's' if open_tickets_count != 1 else '' }}</div>
+        <div class="small text-muted">Raise queries &amp; view responses &rarr;</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Today's Timetable -->
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Today's Timetable ({{ today_name }})</h5>
+        <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-sm btn-outline-campus">Weekly View</a>
+      </div>
+      {% if today_classes %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle table-campus mb-0">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Subject</th>
+                <th>Type</th>
+                <th>Room</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cls in today_classes %}
+                {% set is_lab = 'lab' in cls.subject|lower or 'practical' in cls.subject|lower %}
+                <tr>
+                  <td class="small fw-semibold text-primary text-nowrap">{{ cls.start_time }} - {{ cls.end_time }}</td>
+                  <td class="fw-medium">{{ cls.subject }}</td>
+                  <td>
+                    {% if is_lab %}
+                      <span class="badge bg-info-subtle text-info-emphasis">Lab</span>
+                    {% else %}
+                      <span class="badge bg-light text-secondary border">Lecture</span>
+                    {% endif %}
+                  </td>
+                  <td><span class="badge badge-soft-blue">{{ cls.room }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+          <p class="mb-2">No classes scheduled for {{ today_name }}.</p>
+          <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-sm btn-outline-campus">View Full Week Timetable</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Upcoming Examinations -->
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check text-primary me-2"></i>Upcoming Examinations</h5>
+        <a href="{{ url_for('exams.view_exams') }}" class="btn btn-sm btn-outline-campus">Full Schedule</a>
+      </div>
+      {% if upcoming_exams %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle table-campus mb-0">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Date &amp; Time</th>
+                <th>Countdown</th>
+                <th>Room</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for exam in upcoming_exams %}
+                {% set days_left = (exam.exam_date - today_date).days %}
+                <tr>
+                  <td class="fw-semibold">{{ exam.subject }}</td>
+                  <td class="small">
+                    <div>{{ exam.exam_date.strftime('%d %b %Y') }}</div>
+                    <div class="text-muted">{{ exam.exam_time }}</div>
+                  </td>
+                  <td>
+                    {% if days_left == 0 %}
+                      <span class="badge bg-danger">Today</span>
+                    {% else %}
+                      <span class="badge bg-warning-subtle text-warning-emphasis">In {{ days_left }}d</span>
+                    {% endif %}
+                  </td>
+                  <td><span class="badge badge-soft-blue">{{ exam.room }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-journal-check fs-2 d-block mb-2"></i>
+          No upcoming examinations listed for your semester.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Latest College Notices -->
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-megaphone text-primary me-2"></i>Latest College Notices</h5>
+        <a href="{{ url_for('notices.view_notices') }}" class="btn btn-sm btn-outline-campus">All Notices</a>
+      </div>
+      {% if latest_notices %}
+        <div class="list-group list-group-flush">
+          {% for notice in latest_notices %}
+            <div class="list-group-item px-0 py-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge badge-soft-blue">{{ notice.category }}</span>
+                <small class="text-muted">{{ notice.created_at.strftime('%d %b %Y') }}</small>
+              </div>
+              <h6 class="fw-bold mb-1">{{ notice.title }}</h6>
+              <p class="small text-muted mb-0">{{ notice.description[:140] }}{% if notice.description|length > 140 %}...{% endif %}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No college notices available.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Upcoming Campus Events -->
+  <div class="col-lg-6">
+    <div class="card-campus p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>Upcoming Campus Events</h5>
+        <a href="{{ url_for('events.view_events') }}" class="btn btn-sm btn-outline-campus">Explore Events</a>
+      </div>
+      {% if upcoming_events %}
+        <div class="list-group list-group-flush">
+          {% for event in upcoming_events %}
+            <div class="list-group-item px-0 py-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-primary">{{ event.event_date.strftime('%d %b %Y, %I:%M %p') }}</span>
+                <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ event.venue }}</span>
+              </div>
+              <h6 class="fw-bold mb-1">{{ event.title }}</h6>
+              <p class="small text-muted mb-0">Organizer: {{ event.organizer }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No upcoming campus events scheduled.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

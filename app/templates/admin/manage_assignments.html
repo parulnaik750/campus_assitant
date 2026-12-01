@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Manage Assignments | Smart Campus Assistant{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-text text-primary me-2"></i>Manage Assignments &amp; Grading</h3>
+    <p class="text-muted small mb-0">Create course assignments, review student submissions, and assign marks and feedback.</p>
+  </div>
+  <button class="btn btn-campus" data-bs-toggle="modal" data-bs-target="#createAssignmentModal">
+    <i class="bi bi-plus-circle me-2"></i>Create Assignment
+  </button>
+</div>
+
+<div class="admin-table-card mb-4">
+  <div class="p-3 border-bottom bg-light fw-bold">Published Assignments ({{ assignments|length }})</div>
+  {% if assignments %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Dept / Sem</th>
+            <th>Due Date</th>
+            <th>Max Marks</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in assignments %}
+            <tr>
+              <td class="fw-semibold">{{ a.title }}</td>
+              <td class="small">{{ a.subject }}</td>
+              <td class="small text-muted">{{ a.department }} (Sem {{ a.semester }})</td>
+              <td class="small text-nowrap">{{ a.due_date.strftime('%d %b %Y, %I:%M %p') }}</td>
+              <td>{{ a.max_marks }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editAssignmentModal{{ a.id }}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form method="POST" action="{{ url_for(post_endpoint) }}" data-confirm="Delete this assignment and its submissions?" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete_assignment">
+                  <input type="hidden" name="assignment_id" value="{{ a.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+
+            <div class="modal fade" id="editAssignmentModal{{ a.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form method="POST" action="{{ url_for(post_endpoint) }}" class="modal-content">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="edit_assignment">
+                  <input type="hidden" name="assignment_id" value="{{ a.id }}">
+                  <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit Assignment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Title</label>
+                      <input type="text" name="title" class="form-control" value="{{ a.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Subject</label>
+                      <input type="text" name="subject" class="form-control" value="{{ a.subject }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-8">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <select name="department" class="form-select" required>
+                          {% for dept in departments %}
+                            <option value="{{ dept }}" {% if a.department == dept %}selected{% endif %}>{{ dept }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <select name="semester" class="form-select" required>
+                          {% for sem in range(1, 9) %}
+                            <option value="{{ sem }}" {% if a.semester == sem %}selected{% endif %}>Sem {{ sem }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-7">
+                        <label class="form-label small fw-semibold">Due Date</label>
+                        <input type="datetime-local" name="due_date" class="form-control" value="{{ a.due_date.strftime('%Y-%m-%dT%H:%M') }}" required>
+                      </div>
+                      <div class="col-5">
+                        <label class="form-label small fw-semibold">Max Marks</label>
+                        <input type="number" name="max_marks" class="form-control" value="{{ a.max_marks }}" required>
+                      </div>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Description</label>
+                      <textarea name="description" class="form-control" rows="3" required>{{ a.description }}</textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-campus">Update</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-muted small">No assignments created yet.</div>
+  {% endif %}
+</div>
+
+<!-- Student Submissions Table -->
+<div class="admin-table-card">
+  <div class="p-3 border-bottom bg-light fw-bold">Student Submissions ({{ submissions|length }})</div>
+  {% if submissions %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Assignment</th>
+            <th>Attachment / Notes</th>
+            <th>Status &amp; Marks</th>
+            <th class="text-end">Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in submissions %}
+            <tr>
+              <td class="small fw-semibold">{{ sub.student.name }}<br><span class="text-muted">{{ sub.student.roll_number or sub.student.email }}</span></td>
+              <td class="small fw-medium">{{ sub.assignment.title }}</td>
+              <td class="small">
+                {% if sub.file_url %}
+                  <a href="{{ sub.file_url }}" target="_blank" rel="noopener noreferrer">Open File</a><br>
+                {% endif %}
+                {% if sub.file_name %}<code>{{ sub.file_name }}</code><br>{% endif %}
+                <span class="text-muted">{{ sub.notes or '-' }}</span>
+              </td>
+              <td>
+                <span class="badge {% if sub.status == 'Graded' %}bg-success{% else %}badge-soft-blue{% endif %}">
+                  {{ sub.status }}{% if sub.marks is not none %}: {{ sub.marks }}/{{ sub.assignment.max_marks }}{% endif %}
+                </span>
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gradeSubModal{{ sub.id }}">
+                  Grade
+                </button>
+              </td>
+            </tr>
+
+            <div class="modal fade" id="gradeSubModal{{ sub.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form method="POST" action="{{ url_for(post_endpoint) }}" class="modal-content">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="grade_submission">
+                  <input type="hidden" name="submission_id" value="{{ sub.id }}">
+                  <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Grade: {{ sub.student.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Marks (out of {{ sub.assignment.max_marks }})</label>
+                      <input type="number" name="marks" class="form-control" min="0" max="{{ sub.assignment.max_marks }}" value="{{ sub.marks if sub.marks is not none else '' }}" required>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Instructor Feedback</label>
+                      <textarea name="feedback" class="form-control" rows="3">{{ sub.feedback or '' }}</textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-campus">Save Grade</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-muted small">No student submissions received yet.</div>
+  {% endif %}
+</div>
+
+<!-- Create Assignment Modal -->
+<div class="modal fade" id="createAssignmentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for(post_endpoint) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create_assignment">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Create Assignment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Assignment Title</label>
+          <input type="text" name="title" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Subject</label>
+          <input type="text" name="subject" class="form-control" placeholder="e.g. Database Management Systems" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-8">
+            <label class="form-label small fw-semibold">Department</label>
+            <select name="department" class="form-select" required>
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Semester</label>
+            <select name="semester" class="form-select" required>
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}" {% if sem == 5 %}selected{% endif %}>Sem {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Due Date &amp; Time</label>
+            <input type="datetime-local" name="due_date" class="form-control" required>
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-semibold">Max Marks</label>
+            <input type="number" name="max_marks" class="form-control" value="50" required>
+          </div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Description &amp; Instructions</label>
+          <textarea name="description" class="form-control" rows="3" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-campus">Publish Assignment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

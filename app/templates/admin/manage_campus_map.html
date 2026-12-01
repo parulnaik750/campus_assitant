@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Manage Campus Navigation | Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-compass text-primary me-2"></i>Manage Campus Navigation</h3>
+    <p class="text-muted small mb-0">Add, edit, or delete campus departments, labs, offices, and map images.</p>
+  </div>
+  <button class="btn btn-campus" data-bs-toggle="modal" data-bs-target="#addLocationModal">
+    <i class="bi bi-plus-circle me-2"></i>Add Location
+  </button>
+</div>
+
+<div class="admin-table-card">
+  {% if locations %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Location Name</th>
+            <th>Category</th>
+            <th>Building &amp; Floor</th>
+            <th>Timings</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loc in locations %}
+            <tr>
+              <td class="fw-semibold">{{ loc.name }}</td>
+              <td><span class="badge badge-soft-blue">{{ loc.category }}</span></td>
+              <td class="small">{{ loc.building }} ({{ loc.floor }})</td>
+              <td class="small text-muted">{{ loc.timings or '-' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editLocationModal{{ loc.id }}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form method="POST" action="{{ url_for('campus_map.delete_location', location_id=loc.id) }}" data-confirm="Delete this location?" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+
+            <div class="modal fade" id="editLocationModal{{ loc.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form method="POST" action="{{ url_for('campus_map.edit_location', location_id=loc.id) }}" class="modal-content">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit Location</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Name</label>
+                      <input type="text" name="name" class="form-control" value="{{ loc.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Category</label>
+                      <select name="category" class="form-select">
+                        {% for cat in categories %}
+                          <option value="{{ cat }}" {% if loc.category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">Building</label>
+                        <input type="text" name="building" class="form-control" value="{{ loc.building }}" required>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">Floor</label>
+                        <input type="text" name="floor" class="form-control" value="{{ loc.floor }}" required>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Timings</label>
+                      <input type="text" name="timings" class="form-control" value="{{ loc.timings or '' }}">
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Map Image URL (Optional)</label>
+                      <input type="url" name="map_image_url" class="form-control" value="{{ loc.map_image_url or '' }}">
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Description / Directions</label>
+                      <textarea name="description" class="form-control" rows="2" required>{{ loc.description }}</textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-campus">Update</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">No campus locations added yet.</div>
+  {% endif %}
+</div>
+
+<div class="modal fade" id="addLocationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for('campus_map.manage_campus_map') }}" enctype="multipart/form-data" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Add Campus Location</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Location Name</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Examination Cell" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Category</label>
+          <select name="category" class="form-select">
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Building</label>
+            <input type="text" name="building" class="form-control" placeholder="Academic Block A" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Floor</label>
+            <input type="text" name="floor" class="form-control" placeholder="Ground Floor" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Timings (Optional)</label>
+          <input type="text" name="timings" class="form-control" placeholder="10:00 AM - 4:00 PM">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Upload Campus Map Image (Optional)</label>
+          <input type="file" name="map_image_file" accept="image/*" class="form-control mb-2">
+          <input type="url" name="map_image_url" class="form-control form-control-sm" placeholder="Or paste map image URL (https://...)">
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Description &amp; Directions</label>
+          <textarea name="description" class="form-control" rows="2" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-campus">Save Location</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

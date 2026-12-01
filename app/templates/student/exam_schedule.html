@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Examination Schedule | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>Examination Schedule</h3>
+    <p class="text-muted small mb-0">View subject examination dates, timings, countdowns, and room numbers.</p>
+  </div>
+  <button type="button" class="btn btn-outline-campus btn-sm" onclick="window.print()">
+    <i class="bi bi-printer me-1"></i>Print Schedule
+  </button>
+</div>
+
+{% if next_exam %}
+  {% set next_days = (next_exam.exam_date - today_date).days %}
+  <div class="card-campus p-4 mb-4 border-start border-primary border-4 bg-white">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <span class="badge badge-soft-blue mb-2">Next Scheduled Examination</span>
+        <h5 class="fw-bold mb-1">{{ next_exam.subject }}</h5>
+        <div class="small text-muted">
+          <i class="bi bi-calendar3 text-primary me-1"></i>{{ next_exam.exam_date.strftime('%d %B %Y (%A)') }}
+          &nbsp;|&nbsp;
+          <i class="bi bi-clock text-primary me-1"></i>{{ next_exam.exam_time }}
+          &nbsp;|&nbsp;
+          <i class="bi bi-geo-alt text-primary me-1"></i>{{ next_exam.room }}
+        </div>
+      </div>
+      <div class="text-md-end">
+        <div class="display-6 fw-bold text-primary mb-0">
+          {% if next_days == 0 %}Today{% else %}{{ next_days }}d{% endif %}
+        </div>
+        <div class="small text-muted">{% if next_days == 0 %}Exam Day{% else %}Days Remaining{% endif %}</div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('exams.view_exams') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label for="department" class="form-label small fw-semibold">Department</label>
+      <select class="form-select" id="department" name="department">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="semester" class="form-label small fw-semibold">Semester</label>
+      <select class="form-select" id="semester" name="semester">
+        <option value="">All Semesters</option>
+        {% for sem in range(1, 9) %}
+          <option value="{{ sem }}" {% if selected_sem == sem %}selected{% endif %}>Semester {{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="q" class="form-label small fw-semibold">Search Subject</label>
+      <input type="text" class="form-control" id="q" name="q" value="{{ search_query }}" placeholder="e.g. DBMS">
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Apply</button>
+    </div>
+  </form>
+</div>
+
+<div class="card-campus p-0 overflow-hidden">
+  {% if exams %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Exam Date</th>
+            <th>Time</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th>Room</th>
+            <th>Countdown</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+            {% set days_left = (exam.exam_date - today_date).days %}
+            <tr>
+              <td class="fw-semibold">{{ exam.subject }}</td>
+              <td class="text-nowrap">{{ exam.exam_date.strftime('%d %b %Y (%a)') }}</td>
+              <td class="text-primary fw-medium text-nowrap">{{ exam.exam_time }}</td>
+              <td class="small text-muted">{{ exam.department }}</td>
+              <td>Sem {{ exam.semester }}</td>
+              <td><span class="badge badge-soft-blue">{{ exam.room }}</span></td>
+              <td>
+                {% if days_left == 0 %}
+                  <span class="badge bg-danger">Today!</span>
+                {% elif days_left > 0 %}
+                  <span class="badge bg-success-subtle text-success">In {{ days_left }} day{{ 's' if days_left != 1 else '' }}</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary">Completed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi bi-clipboard2-x fs-1 d-block mb-2"></i>
+      <h6 class="fw-semibold">No Examination Schedules Found</h6>
+      <p class="small mb-0">No examination records match the selected filters.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

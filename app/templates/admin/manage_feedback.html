@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Manage Student Feedback | Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-chat-square-heart text-primary me-2"></i>Student Feedback Overview</h3>
+    <p class="text-muted small mb-0">Filter ratings and comments, monitor average satisfaction, and mark entries as reviewed.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="badge badge-soft-blue px-3 py-2 rounded-pill">Avg Rating: {{ avg_rating }} / 5 ★</span>
+    <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">Pending: {{ pending_count }}</span>
+  </div>
+</div>
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('feedback.manage_feedback') }}" class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="All" {% if category_filter == 'All' %}selected{% endif %}>All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select">
+        <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All</option>
+        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Reviewed" {% if status_filter == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="admin-table-card">
+  {% if items %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Category</th>
+            <th>Rating</th>
+            <th>Comments</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fb in items %}
+            <tr>
+              <td class="small fw-semibold">
+                {% if fb.is_anonymous or not fb.student %}
+                  <span class="text-muted"><i class="bi bi-incognito me-1"></i>Anonymous</span>
+                {% else %}
+                  {{ fb.student.name }}
+                {% endif %}
+              </td>
+              <td><span class="badge badge-soft-blue">{{ fb.category }}</span></td>
+              <td class="text-warning fw-bold text-nowrap">{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }} ({{ fb.rating }})</td>
+              <td class="small">{{ fb.comments }}</td>
+              <td>
+                <span class="badge {% if fb.status == 'Reviewed' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                  {{ fb.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                {% if fb.status != 'Reviewed' %}
+                  <form method="POST" action="{{ url_for('feedback.mark_reviewed', feedback_id=fb.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-success">Mark Reviewed</button>
+                  </form>
+                {% else %}
+                  <span class="small text-muted">Done</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">No feedback submissions match your filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

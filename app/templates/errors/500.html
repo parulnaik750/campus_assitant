@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}{{ error_title or 'Server Error' }} | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+  <div class="card-campus p-5 mx-auto" style="max-width: 560px;">
+    <div class="display-4 fw-bold text-danger mb-2">{{ error_code or 500 }}</div>
+    <h4 class="fw-bold mb-2">{{ error_title or 'Something Went Wrong' }}</h4>
+    <p class="text-muted mb-4">
+      {{ error_message or 'An unexpected error occurred while processing your request. Please try again shortly.' }}
+    </p>
+    <div class="d-flex justify-content-center gap-2">
+      <a href="{{ url_for('auth.index') }}" class="btn btn-campus">
+        <i class="bi bi-house-door me-2"></i>Return Home
+      </a>
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('admin.dashboard' if current_user.is_admin else 'student.dashboard') }}" class="btn btn-outline-campus">
+        Go to Dashboard
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

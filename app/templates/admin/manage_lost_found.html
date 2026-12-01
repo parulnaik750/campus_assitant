@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Manage Lost &amp; Found | Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-box-seam text-primary me-2"></i>Manage Lost &amp; Found Reports</h3>
+  <p class="text-muted small mb-0">Review reported items, mark recovered items, or remove inappropriate reports.</p>
+</div>
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('lost_found.manage_lost_found') }}" class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select">
+        <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+        <option value="Open" {% if status_filter == 'Open' %}selected{% endif %}>Open</option>
+        <option value="Recovered" {% if status_filter == 'Recovered' %}selected{% endif %}>Recovered</option>
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="All" {% if category_filter == 'All' %}selected{% endif %}>All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="admin-table-card">
+  {% if items %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Location &amp; Date</th>
+            <th>Reporter</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="fw-semibold">{{ item.title }}</td>
+              <td>
+                <span class="badge {% if item.item_type == 'Lost' %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %}">
+                  {{ item.item_type }}
+                </span>
+              </td>
+              <td class="small">{{ item.category }}</td>
+              <td class="small text-muted">{{ item.location }}<br>{{ item.item_date.strftime('%d %b %Y') }}</td>
+              <td class="small">{{ item.reporter.name }}</td>
+              <td>
+                <span class="badge {% if item.status == 'Recovered' %}bg-secondary{% else %}badge-soft-blue{% endif %}">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="action-btn-group">
+                  {% if item.status != 'Recovered' %}
+                    <form method="POST" action="{{ url_for('lost_found.mark_recovered', item_id=item.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-outline-success" title="Mark Recovered">
+                        <i class="bi bi-check2-circle"></i>
+                      </button>
+                    </form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('lost_found.delete_item', item_id=item.id) }}" data-confirm="Delete this report?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">No Lost &amp; Found reports available.</div>
+  {% endif %}
+</div>
+{% endblock %}

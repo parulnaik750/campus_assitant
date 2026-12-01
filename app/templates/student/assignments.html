@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Assignments | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-text text-primary me-2"></i>Course Assignments</h3>
+  <p class="text-muted small mb-0">
+    View active assignments for {{ current_user.department }} (Semester {{ current_user.semester or '-' }}), upload submissions, and check marks.
+  </p>
+</div>
+
+{% if assignments %}
+  <div class="row g-4">
+    {% for item in assignments %}
+      {% set sub = submissions_map.get(item.id) %}
+      {% set is_overdue = item.due_date < now_utc %}
+      <div class="col-lg-6">
+        <div class="card-campus p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge badge-soft-blue">{{ item.subject }}</span>
+            {% if sub %}
+              {% if sub.status == 'Graded' %}
+                <span class="badge bg-success">Graded: {{ sub.marks }}/{{ item.max_marks }}</span>
+              {% else %}
+                <span class="badge bg-primary">Submitted</span>
+              {% endif %}
+            {% elif is_overdue %}
+              <span class="badge bg-danger">Past Due</span>
+            {% else %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+            {% endif %}
+          </div>
+
+          <h5 class="fw-bold mb-2">{{ item.title }}</h5>
+          <p class="small text-secondary flex-grow-1 mb-3">{{ item.description }}</p>
+
+          <div class="small text-muted mb-3">
+            <div><i class="bi bi-calendar-event text-primary me-1"></i><strong>Due:</strong> {{ item.due_date.strftime('%d %b %Y, %I:%M %p') }}</div>
+            <div><i class="bi bi-award text-primary me-1"></i><strong>Max Marks:</strong> {{ item.max_marks }}</div>
+          </div>
+
+          {% if sub %}
+            <div class="p-3 rounded-3 bg-light border small mb-3">
+              <div class="fw-semibold mb-1">Your Submission ({{ sub.submitted_at.strftime('%d %b %Y, %I:%M %p') }})</div>
+              {% if sub.file_name %}<div>File: <code>{{ sub.file_name }}</code></div>{% endif %}
+              {% if sub.file_url %}<div>Link: <a href="{{ sub.file_url }}" target="_blank" rel="noopener noreferrer">View Uploaded File</a></div>{% endif %}
+              {% if sub.notes %}<div class="text-muted">Notes: {{ sub.notes }}</div>{% endif %}
+              {% if sub.feedback %}<div class="text-success mt-1"><strong>Teacher Feedback:</strong> {{ sub.feedback }}</div>{% endif %}
+            </div>
+          {% endif %}
+
+          <button type="button" class="btn btn-campus btn-sm align-self-start" data-bs-toggle="modal" data-bs-target="#submitAssignmentModal{{ item.id }}">
+            <i class="bi bi-upload me-1"></i>{{ 'Resubmit Assignment' if sub else 'Submit Assignment' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="modal fade" id="submitAssignmentModal{{ item.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+          <form method="POST" action="{{ url_for('assignments.view_assignments') }}" enctype="multipart/form-data" class="modal-content">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="assignment_id" value="{{ item.id }}">
+            <div class="modal-header">
+              <h5 class="modal-title fw-bold">Submit: {{ item.title }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Upload Assignment File (PDF / DOCX / ZIP / Image)</label>
+                <input type="file" name="submission_file" class="form-control">
+                <div class="form-text">
+                  {% if cloud_enabled %}
+                    Uploaded securely to Cloudinary cloud storage.
+                  {% else %}
+                    Cloud storage not configured — you can also paste a Google Drive / GitHub link or write notes below.
+                  {% endif %}
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Submission URL (Optional)</label>
+                <input type="url" name="file_url" class="form-control" placeholder="https://drive.google.com/... or https://github.com/...">
+              </div>
+              <div class="mb-0">
+                <label class="form-label small fw-semibold">Submission Notes</label>
+                <textarea name="notes" class="form-control" rows="3" placeholder="Add summary or remarks for your instructor..."></textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-campus">Submit Work</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">
+    <i class="bi bi-file-earmark-check fs-1 d-block mb-2"></i>
+    <h6 class="fw-semibold">No Assignments Found</h6>
+    <p class="small mb-0">Assignments assigned to your department and semester will appear here.</p>
+  </div>
+{% endif %}
+{% endblock %}

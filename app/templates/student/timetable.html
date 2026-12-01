@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Class Timetable | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-calendar-week text-primary me-2"></i>Class Timetable</h3>
+    <p class="text-muted small mb-0">
+      Weekly lectures, practical labs, timings, and classroom locations.
+      {% if selected_dept %}Showing <strong>{{ selected_dept }}</strong>{% endif %}
+      {% if selected_sem %} • <strong>Semester {{ selected_sem }}</strong>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm" role="group" aria-label="View toggle">
+      <button type="button" id="gridViewBtn" class="btn btn-campus active" onclick="switchTimetableView('grid')">
+        <i class="bi bi-grid-3x3-gap me-1"></i>Weekly Grid
+      </button>
+      <button type="button" id="tableViewBtn" class="btn btn-outline-campus" onclick="switchTimetableView('table')">
+        <i class="bi bi-table me-1"></i>Table View
+      </button>
+    </div>
+    {% if not current_user.is_admin %}
+      <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-sm btn-light border">My Timetable</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card-campus p-3 mb-3">
+  <form method="GET" action="{{ url_for('timetable.view_timetable') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label for="department" class="form-label small fw-semibold">Department</label>
+      <select class="form-select" id="department" name="department">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="semester" class="form-label small fw-semibold">Semester</label>
+      <select class="form-select" id="semester" name="semester">
+        <option value="">All Semesters</option>
+        {% for sem in range(1, 9) %}
+          <option value="{{ sem }}" {% if selected_sem == sem %}selected{% endif %}>Semester {{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="day" class="form-label small fw-semibold">Day</label>
+      <select class="form-select" id="day" name="day">
+        <option value="All" {% if selected_day == 'All' %}selected{% endif %}>All Days</option>
+        {% for d in days %}
+          <option value="{{ d }}" {% if selected_day == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </div>
+  </form>
+</div>
+
+<!-- Quick Day Pills -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('timetable.view_timetable', department=selected_dept, semester=selected_sem or '', day='All') }}"
+     class="btn btn-sm rounded-pill {% if selected_day == 'All' %}btn-campus{% else %}btn-light border{% endif %}">
+    All Days
+  </a>
+  {% for d in days %}
+    <a href="{{ url_for('timetable.view_timetable', department=selected_dept, semester=selected_sem or '', day=d) }}"
+       class="btn btn-sm rounded-pill {% if selected_day == d %}btn-campus{% else %}btn-light border{% endif %}">
+      {{ d }}{% if d == today_name %} <span class="badge bg-info text-dark ms-1">Today</span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+
+{% if entries %}
+  <!-- Weekly Card Grid View -->
+  <div id="timetableGridView" class="row g-4">
+    {% for day_name, day_entries in grouped_timetable.items() %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card-campus p-3 h-100 {% if day_name == today_name %}border-primary border-2{% endif %}">
+          <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+            <h5 class="fw-bold mb-0">
+              {{ day_name }}
+              {% if day_name == today_name %}
+                <span class="badge bg-primary ms-1 small">Today</span>
+              {% endif %}
+            </h5>
+            <span class="badge badge-soft-blue">{{ day_entries|length }} slot{{ 's' if day_entries|length != 1 else '' }}</span>
+          </div>
+          <div class="d-flex flex-column gap-2">
+            {% for entry in day_entries %}
+              {% set is_lab = 'lab' in entry.subject|lower or 'practical' in entry.subject|lower %}
+              <div class="p-3 rounded-3 border bg-light-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-bold text-primary">
+                    <i class="bi bi-clock me-1"></i>{{ entry.start_time }} – {{ entry.end_time }}
+                  </span>
+                  <span class="badge {% if is_lab %}bg-info-subtle text-info-emphasis{% else %}bg-white text-secondary border{% endif %}">
+                    {{ 'Lab' if is_lab else 'Theory' }}
+                  </span>
+                </div>
+                <div class="fw-semibold mb-1">{{ entry.subject }}</div>
+                <div class="d-flex justify-content-between align-items-center small text-muted">
+                  <span><i class="bi bi-geo-alt text-primary me-1"></i>Room {{ entry.room }}</span>
+                  <span>Sem {{ entry.semester }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Detailed Table View -->
+  <div id="timetableTableView" class="card-campus p-0 overflow-hidden d-none">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Time Slot</th>
+            <th>Subject</th>
+            <th>Type</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th>Room</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            {% set is_lab = 'lab' in entry.subject|lower or 'practical' in entry.subject|lower %}
+            <tr>
+              <td class="fw-semibold">
+                {{ entry.day }}
+                {% if entry.day == today_name %}<span class="badge bg-primary ms-1">Today</span>{% endif %}
+              </td>
+              <td class="text-primary fw-semibold text-nowrap">{{ entry.start_time }} – {{ entry.end_time }}</td>
+              <td class="fw-medium">{{ entry.subject }}</td>
+              <td>
+                {% if is_lab %}
+                  <span class="badge bg-info-subtle text-info-emphasis">Lab</span>
+                {% else %}
+                  <span class="badge bg-light text-secondary border">Theory</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ entry.department }}</td>
+              <td>Sem {{ entry.semester }}</td>
+              <td><span class="badge badge-soft-blue">{{ entry.room }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">
+    <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+    <h6 class="fw-semibold">No Timetable Entries Found</h6>
+    <p class="small mb-0">Try adjusting your day, department, or semester filter.</p>
+  </div>
+{% endif %}
+
+<script>
+  function switchTimetableView(mode) {
+    const grid = document.getElementById("timetableGridView");
+    const table = document.getElementById("timetableTableView");
+    const gridBtn = document.getElementById("gridViewBtn");
+    const tableBtn = document.getElementById("tableViewBtn");
+    if (!grid || !table) return;
+
+    if (mode === "table") {
+      grid.classList.add("d-none");
+      table.classList.remove("d-none");
+      tableBtn.className = "btn btn-campus active";
+      gridBtn.className = "btn btn-outline-campus";
+    } else {
+      table.classList.add("d-none");
+      grid.classList.remove("d-none");
+      gridBtn.className = "btn btn-campus active";
+      tableBtn.className = "btn btn-outline-campus";
+    }
+  }
+</script>
+{% endblock %}

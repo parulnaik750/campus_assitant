@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}AI Study Assistant | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-mortarboard text-primary me-2"></i>AI Study Assistant</h3>
+    <p class="text-muted small mb-0">Get subject explanations, short revision notes, programming examples, and exam prep tips.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-campus p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>Study Prompt</h5>
+      <form id="studyAssistantForm" data-ask-url="{{ url_for('study.ask_study_assistant') }}">
+        <div class="mb-3">
+          <label for="studySubject" class="form-label small fw-semibold">Subject</label>
+          <select id="studySubject" class="form-select">
+            {% for subj in subjects %}
+              <option value="{{ subj }}">{{ subj }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="studyMode" class="form-label small fw-semibold">Output Style</label>
+          <select id="studyMode" class="form-select">
+            <option value="explain">Detailed Concept Explanation</option>
+            <option value="notes">Short Revision Notes</option>
+            <option value="simple">Simple / Beginner-Friendly Explanation</option>
+            <option value="code">Programming / Technical Example</option>
+            <option value="exam_prep">Exam Preparation Suggestions</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="studyQuestion" class="form-label small fw-semibold">Your Question or Topic</label>
+          <textarea id="studyQuestion" class="form-control" rows="4" maxlength="600" placeholder="e.g. Explain normalization 1NF, 2NF, 3NF with an example..." required></textarea>
+        </div>
+
+        <button type="submit" id="studyAskBtn" class="btn btn-campus w-100">
+          <i class="bi bi-stars me-2"></i>Generate Study Help
+        </button>
+      </form>
+
+      <hr class="my-4">
+      <div class="small fw-semibold text-muted mb-2">Quick Study Topics:</div>
+      <div class="d-flex flex-column gap-2">
+        {% for sp in sample_prompts %}
+          <button type="button"
+                  class="btn btn-sm btn-light border text-start study-sample-btn"
+                  data-subject="{{ sp.subject }}"
+                  data-mode="{{ sp.mode }}"
+                  data-question="{{ sp.question }}">
+            <span class="badge badge-soft-blue me-1">{{ sp.subject }}</span>
+            <span class="small">{{ sp.question }}</span>
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-campus p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-journal-richtext text-primary me-2"></i>Study Response</h5>
+          <small id="studyMetaLabel" class="text-muted">Select a subject and ask a question to begin.</small>
+        </div>
+        <button type="button" id="copyStudyBtn" class="btn btn-sm btn-outline-campus d-none">
+          <i class="bi bi-clipboard me-1"></i>Copy Notes
+        </button>
+      </div>
+
+      <div id="studyLoading" class="text-center py-5 d-none">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div class="small text-muted">Generating structured study notes...</div>
+      </div>
+
+      <div id="studyAnswerBox" class="p-3 bg-light rounded-3 flex-grow-1" style="white-space: pre-line; min-height: 280px;">
+        Choose one of the 7 supported subjects (Python, DBMS, Operating System, Computer Networks, Software Engineering, Data Structures, or Artificial Intelligence) and click "Generate Study Help".
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("studyAssistantForm");
+    const subjectEl = document.getElementById("studySubject");
+    const modeEl = document.getElementById("studyMode");
+    const questionEl = document.getElementById("studyQuestion");
+    const askBtn = document.getElementById("studyAskBtn");
+    const answerBox = document.getElementById("studyAnswerBox");
+    const loadingBox = document.getElementById("studyLoading");
+    const metaLabel = document.getElementById("studyMetaLabel");
+    const copyBtn = document.getElementById("copyStudyBtn");
+    const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content") || "";
+
+    const runQuery = async () => {
+      const question = questionEl.value.trim();
+      if (!question) return;
+
+      askBtn.disabled = true;
+      loadingBox.classList.remove("d-none");
+      answerBox.classList.add("d-none");
+      copyBtn.classList.add("d-none");
+
+      try {
+        const resp = await fetch(form.getAttribute("data-ask-url"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify({
+            subject: subjectEl.value,
+            mode: modeEl.value,
+            question,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          answerBox.textContent = data.error || "Unable to generate study response.";
+        } else {
+          answerBox.textContent = data.answer;
+          metaLabel.textContent = `${data.subject} • ${data.used_ai ? "Gemini AI" : "Built-in Study Guide"}`;
+          copyBtn.classList.remove("d-none");
+        }
+      } catch (err) {
+        answerBox.textContent = "Network error while contacting AI Study Assistant.";
+      } finally {
+        loadingBox.classList.add("d-none");
+        answerBox.classList.remove("d-none");
+        askBtn.disabled = false;
+      }
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runQuery();
+    });
+
+    document.querySelectorAll(".study-sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        subjectEl.value = btn.getAttribute("data-subject");
+        modeEl.value = btn.getAttribute("data-mode");
+        questionEl.value = btn.getAttribute("data-question");
+        runQuery();
+      });
+    });
+
+    copyBtn?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(answerBox.textContent);
+        copyBtn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+        window.setTimeout(() => {
+          copyBtn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy Notes';
+        }, 1500);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  });
+</script>
+{% endblock %}

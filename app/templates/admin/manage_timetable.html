@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Manage Timetable | Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-calendar3 text-primary me-2"></i>Manage Timetable</h3>
+    <p class="text-muted small mb-0">Add, edit, or delete department and semester class timetable entries.</p>
+  </div>
+  <button class="btn btn-campus" data-bs-toggle="modal" data-bs-target="#addTimetableModal">
+    <i class="bi bi-plus-circle me-2"></i>Add Class Slot
+  </button>
+</div>
+
+<div class="admin-table-card">
+  {% if entries %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Sem</th>
+            <th>Day</th>
+            <th>Subject</th>
+            <th>Time</th>
+            <th>Room</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr>
+              <td class="small">{{ entry.department }}</td>
+              <td>Sem {{ entry.semester }}</td>
+              <td class="fw-semibold">{{ entry.day }}</td>
+              <td class="fw-medium">{{ entry.subject }}</td>
+              <td class="small text-primary text-nowrap">{{ entry.start_time }} - {{ entry.end_time }}</td>
+              <td><span class="badge badge-soft-blue">{{ entry.room }}</span></td>
+              <td class="text-end">
+                <div class="action-btn-group">
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editTimetableModal{{ entry.id }}">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin.delete_timetable', entry_id=entry.id) }}" data-confirm="Delete this timetable entry?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Edit Timetable Modal -->
+            <div class="modal fade" id="editTimetableModal{{ entry.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form method="POST" action="{{ url_for('admin.edit_timetable', entry_id=entry.id) }}" class="modal-content">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit Timetable Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                      <div class="col-8">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <select name="department" class="form-select" required>
+                          {% for dept in departments %}
+                            <option value="{{ dept }}" {% if entry.department == dept %}selected{% endif %}>{{ dept }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <select name="semester" class="form-select" required>
+                          {% for sem in range(1, 9) %}
+                            <option value="{{ sem }}" {% if entry.semester == sem %}selected{% endif %}>Sem {{ sem }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Day</label>
+                      <select name="day" class="form-select" required>
+                        {% for d in days %}
+                          <option value="{{ d }}" {% if entry.day == d %}selected{% endif %}>{{ d }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Subject</label>
+                      <input type="text" name="subject" class="form-control" value="{{ entry.subject }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">Start Time</label>
+                        <input type="text" name="start_time" class="form-control" value="{{ entry.start_time }}" required>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">End Time</label>
+                        <input type="text" name="end_time" class="form-control" value="{{ entry.end_time }}" required>
+                      </div>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Room</label>
+                      <input type="text" name="room" class="form-control" value="{{ entry.room }}" required>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-campus">Update Slot</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">No timetable entries available yet.</div>
+  {% endif %}
+</div>
+
+<!-- Add Timetable Modal -->
+<div class="modal fade" id="addTimetableModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for('admin.manage_timetable') }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Add Timetable Slot</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-3">
+          <div class="col-8">
+            <label class="form-label small fw-semibold">Department</label>
+            <select name="department" class="form-select" required>
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Semester</label>
+            <select name="semester" class="form-select" required>
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Sem {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Day</label>
+          <select name="day" class="form-select" required>
+            {% for d in days %}
+              <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Subject</label>
+          <input type="text" name="subject" class="form-control" placeholder="e.g. Data Structures" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Start Time</label>
+            <input type="text" name="start_time" class="form-control" placeholder="09:00 AM" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">End Time</label>
+            <input type="text" name="end_time" class="form-control" placeholder="10:00 AM" required>
+          </div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Room</label>
+          <input type="text" name="room" class="form-control" placeholder="CS-301" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-campus">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

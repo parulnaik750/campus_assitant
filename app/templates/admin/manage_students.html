@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Manage Users (Students, Teachers &amp; Admins) | Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-people text-primary me-2"></i>Manage Campus Users</h3>
+    <p class="text-muted small mb-0">Register, search, update, or remove Students, Teachers, and Administrators.</p>
+  </div>
+  <button class="btn btn-campus" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+    <i class="bi bi-person-plus me-2"></i>Register User
+  </button>
+</div>
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('admin.manage_students') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search Name, Email, or ID</label>
+      <input type="text" class="form-control" name="q" value="{{ search }}" placeholder="Search users...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Role</label>
+      <select class="form-select" name="role">
+        <option value="all" {% if role_filter == 'all' %}selected{% endif %}>All Roles</option>
+        <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
+        <option value="teacher" {% if role_filter == 'teacher' %}selected{% endif %}>Teachers</option>
+        <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admins</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Department</label>
+      <select class="form-select" name="department">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if dept_filter == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="admin-table-card">
+  {% if students %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle table-campus mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Roll No / ID</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td class="fw-semibold">{{ student.name }}</td>
+              <td>
+                {% if student.role == 'admin' %}
+                  <span class="badge bg-dark">Admin</span>
+                {% elif student.role == 'teacher' %}
+                  <span class="badge bg-info text-dark">Teacher</span>
+                {% else %}
+                  <span class="badge badge-soft-blue">Student</span>
+                {% endif %}
+              </td>
+              <td><span class="badge bg-light text-dark border">{{ student.roll_number or '-' }}</span></td>
+              <td class="small text-muted">{{ student.email }}</td>
+              <td class="small">{{ student.department }}</td>
+              <td>{% if student.semester %}Sem {{ student.semester }}{% else %}-{% endif %}</td>
+              <td class="text-end">
+                {% if not student.is_admin %}
+                <div class="action-btn-group">
+                  {% if student.role == 'student' %}
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStudentModal{{ student.id }}">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('admin.delete_student', student_id=student.id) }}" data-confirm="Remove user {{ student.name }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+                {% else %}
+                  <span class="small text-muted">Protected</span>
+                {% endif %}
+              </td>
+            </tr>
+
+            {% if student.role == 'student' %}
+            <!-- Edit Student Modal -->
+            <div class="modal fade" id="editStudentModal{{ student.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form method="POST" action="{{ url_for('admin.edit_student', student_id=student.id) }}" class="modal-content">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit Student</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Full Name</label>
+                      <input type="text" name="name" class="form-control" value="{{ student.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Roll Number</label>
+                      <input type="text" name="roll_number" class="form-control" value="{{ student.roll_number }}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Department</label>
+                      <select name="department" class="form-select" required>
+                        {% for dept in departments %}
+                          <option value="{{ dept }}" {% if student.department == dept %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Semester</label>
+                      <select name="semester" class="form-select" required>
+                        {% for sem in range(1, 9) %}
+                          <option value="{{ sem }}" {% if student.semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-campus">Update Student</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">No users matched your query.</div>
+  {% endif %}
+</div>
+
+<!-- Register User Modal (Student / Teacher / Admin) -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="POST" action="{{ url_for('admin.manage_students') }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Register New Campus User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Role</label>
+          <select name="role" id="adminAddUserRole" class="form-select" onchange="toggleAdminAddUserFields()">
+            <option value="student" selected>Student</option>
+            <option value="teacher">Teacher / Faculty</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input type="text" name="name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Roll Number / Staff ID</label>
+          <input type="text" name="roll_number" id="adminAddRoll" class="form-control" placeholder="CS2024010 or FAC-CS-102" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email</label>
+          <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Department</label>
+            <select name="department" class="form-select" required>
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+              <option value="Administration">Administration</option>
+            </select>
+          </div>
+          <div class="col-5" id="adminAddSemesterCol">
+            <label class="form-label small fw-semibold">Semester</label>
+            <select name="semester" class="form-select">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Initial Password</label>
+          <input type="password" name="password" class="form-control" minlength="8" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-campus">Register Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function toggleAdminAddUserFields() {
+    const role = document.getElementById("adminAddUserRole")?.value || "student";
+    const semCol = document.getElementById("adminAddSemesterCol");
+    const rollInput = document.getElementById("adminAddRoll");
+    if (!semCol || !rollInput) return;
+    if (role === "student") {
+      semCol.classList.remove("d-none");
+      rollInput.required = true;
+    } else {
+      semCol.classList.add("d-none");
+      rollInput.required = false;
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Campus Navigation | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-compass text-primary me-2"></i>Campus Navigation &amp; Directory</h3>
+  <p class="text-muted small mb-0">Find college departments, classrooms, labs, library, administrative office, exam cell, and canteen.</p>
+</div>
+
+{% if map_image %}
+<div class="card-campus p-3 mb-4 text-center">
+  <h6 class="fw-bold text-start mb-2"><i class="bi bi-map text-primary me-2"></i>Campus Map</h6>
+  <img src="{{ map_image }}" alt="Campus Map" class="img-fluid rounded-3" style="max-height: 360px; object-fit: contain;">
+</div>
+{% endif %}
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('campus_map.view_campus_map') }}" class="row g-3 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Search Location or Building</label>
+      <input type="text" name="q" class="form-control" value="{{ search_query }}" placeholder="e.g. Exam Cell, Library, Block A, Lab...">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Locations</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Find</button>
+    </div>
+  </form>
+</div>
+
+{% if locations %}
+  <div class="row g-4">
+    {% for loc in locations %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card-campus p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge badge-soft-blue">{{ loc.category }}</span>
+            {% if loc.timings %}
+              <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ loc.timings }}</small>
+            {% endif %}
+          </div>
+          <h5 class="fw-bold mb-1">{{ loc.name }}</h5>
+          <div class="small text-primary fw-semibold mb-2">
+            <i class="bi bi-geo-alt-fill me-1"></i>{{ loc.building }} • {{ loc.floor }}
+          </div>
+          <p class="small text-secondary flex-grow-1 mb-0">{{ loc.description }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">No campus locations matched your filter.</div>
+{% endif %}
+{% endblock %}

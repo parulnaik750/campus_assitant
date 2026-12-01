@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Digital Library | Smart Campus Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-book text-primary me-2"></i>Digital Library</h3>
+  <p class="text-muted small mb-0">Search books by title, author, or subject, check physical copy availability, and read library updates.</p>
+</div>
+
+{% if library_notices %}
+  <div class="card-campus p-3 mb-4 border-start border-primary border-4">
+    <div class="fw-bold small text-primary mb-2"><i class="bi bi-megaphone me-1"></i>Library Announcements</div>
+    <div class="d-flex flex-column gap-1 small">
+      {% for n in library_notices %}
+        <div><strong>{{ n.title }}:</strong> <span class="text-muted">{{ n.description[:140] }}{% if n.description|length > 140 %}...{% endif %}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="card-campus p-3 mb-4">
+  <form method="GET" action="{{ url_for('library.view_library') }}" class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Search Book, Author, or Keyword</label>
+      <input type="text" name="q" class="form-control" value="{{ search_query }}" placeholder="e.g. Silberschatz, DBMS, Python...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Subject</label>
+      <select name="subject" class="form-select">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj }}" {% if subject_filter == subj %}selected{% endif %}>{{ subj }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Availability</label>
+      <select name="availability" class="form-select">
+        <option value="all" {% if availability_filter == 'all' %}selected{% endif %}>All Books</option>
+        <option value="available" {% if availability_filter == 'available' %}selected{% endif %}>Available Only</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-campus"><i class="bi bi-search me-1"></i>Search</button>
+    </div>
+  </form>
+</div>
+
+{% if books %}
+  <div class="row g-4">
+    {% for book in books %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card-campus p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge badge-soft-blue">{{ book.subject }}</span>
+            {% if book.is_available %}
+              <span class="badge bg-success-subtle text-success">{{ book.available_copies }} / {{ book.total_copies }} Available</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger">Checked Out (0/{{ book.total_copies }})</span>
+            {% endif %}
+          </div>
+          <h5 class="fw-bold mb-1">{{ book.title }}</h5>
+          <div class="small text-primary fw-semibold mb-2">By {{ book.author }}</div>
+          <p class="small text-secondary flex-grow-1 mb-3">{{ book.description }}</p>
+          <div class="pt-3 border-top d-flex justify-content-between align-items-center small text-muted">
+            <span>{{ book.department }}</span>
+            {% if book.isbn %}<span>ISBN: {{ book.isbn }}</span>{% endif %}
+          </div>
+          {% if book.resource_url %}
+            <a href="{{ book.resource_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-campus mt-3 align-self-start">
+              Open Digital Resource <i class="bi bi-box-arrow-up-right ms-1"></i>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-campus p-5 text-center text-muted">No library books matched your search.</div>
+{% endif %}
+{% endblock %}
